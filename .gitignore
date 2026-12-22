@@ -15,6 +15,9 @@ tfplan
 # Backend config (bucket/key per environment)
 *.backend.hcl
 
+# Local variable values (auto-loaded by Terraform; may hold personal values)
+terraform.tfvars
+
 # Secrets and credentials
 .env
 .env.*

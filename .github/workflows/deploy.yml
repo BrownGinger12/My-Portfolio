@@ -1,0 +1,96 @@
+name: Site CI/CD
+
+# Pull request into dev or main  -> lint only
+# Merge (push) into dev          -> build, deploy to the dev bucket
+# Merge (push) into main         -> build, deploy to the prod bucket
+on:
+  pull_request:
+    branches: [dev, main]
+    paths:
+      - "portfolio/portfolio-website/**"
+      - ".github/workflows/deploy.yml"
+  push:
+    branches: [dev, main]
+    paths:
+      - "portfolio/portfolio-website/**"
+      - ".github/workflows/deploy.yml"
+
+permissions:
+  contents: read
+
+env:
+  APP_DIR: portfolio/portfolio-website
+  AWS_REGION: ap-southeast-1
+
+jobs:
+  lint:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.APP_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ env.APP_DIR }}/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+
+  build:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.APP_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ env.APP_DIR }}/package-lock.json
+
+      - run: npm ci
+      - run: npm run build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: ${{ env.APP_DIR }}/dist
+          retention-days: 7
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    # main -> prod, dev -> dev. The GitHub environment supplies
+    # vars.AWS_DEPLOY_ROLE_ARN, vars.S3_BUCKET and vars.CF_DISTRIBUTION_ID,
+    # and puts "environment:<name>" in the OIDC subject the role trusts.
+    environment: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
+    concurrency:
+      group: deploy-${{ github.ref_name }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # lets the job request an OIDC token for AWS
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: dist
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Upload to S3
+        run: aws s3 sync dist "s3://${{ vars.S3_BUCKET }}" --delete
+
+      - name: Invalidate CloudFront cache
+        run: aws cloudfront create-invalidation --distribution-id "${{ vars.CF_DISTRIBUTION_ID }}" --paths "/*"

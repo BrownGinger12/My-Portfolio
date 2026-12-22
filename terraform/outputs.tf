@@ -13,3 +13,7 @@ output "distribution_id" {
 output "www_url" {
   value = "https://${local.www_domain}"
 }
+
+output "deploy_role_arn" {
+  value = aws_iam_role.github_deploy.arn
+}

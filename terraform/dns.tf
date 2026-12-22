@@ -1,15 +1,3 @@
-# Look up the existing hosted zone
-data "aws_route53_zone" "root" {
-  name         = var.root_domain
-  private_zone = false
-}
-
-locals {
-  # prod serves www.<root_domain>; other stages get <stage>.<root_domain>
-  # (e.g. dev.<root_domain>), so environments never claim the same alias.
-  www_domain = var.stage == "prod" ? "www.${var.root_domain}" : "${var.stage}.${var.root_domain}"
-}
-
 # Certificate for www (must be in us-east-1 for CloudFront)
 resource "aws_acm_certificate" "www" {
   provider          = aws.us_east_1

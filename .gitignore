@@ -1,0 +1,38 @@
+# Terraform state (can contain secrets) and local working data
+*.tfstate
+*.tfstate.*
+terraform.tfstate.d/
+.terraform/
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+*.tfplan
+tfplan
+
+# Backend config (bucket/key per environment)
+*.backend.hcl
+
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.aws/
+credentials
+
+# Node / Vite
+node_modules/
+dist/
+*.local
+npm-debug.log*
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

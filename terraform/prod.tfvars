@@ -1,0 +1,5 @@
+aws_region  = "ap-southeast-1"
+namespace   = "portfolio"
+stage       = "prod"
+name        = "web"
+root_domain = "milescasilao.com"
